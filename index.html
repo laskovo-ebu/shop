@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CN Market — товары из Китая</title>
+  <style>
+    :root{
+      --bg:#0f1115;--card:#161a22;--muted:#8a95a7;--text:#e8edf3;--acc:#4da3ff;--acc2:#60e0b2;--danger:#ff6b6b;
+      --radius:14px;--shadow:0 8px 30px rgba(0,0,0,.25)
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0d1016 0%,#0f1115 100%);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    a{color:inherit}
+    .wrap{max-width:1200px;margin:0 auto;padding:24px}
+    header{
+      position:sticky;top:0;z-index:10;background:rgba(15,17,21,.85);backdrop-filter:blur(8px);
+      border-bottom:1px solid #1e2430
+    }
+    .nav{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 24px}
+    .brand{display:flex;gap:10px;align-items:center;font-weight:700;letter-spacing:.3px}
+    .logo{
+      width:34px;height:34px;border-radius:10px;background:
+      conic-gradient(from 220deg at 50% 50%, #4da3ff, #60e0b2,#7c90ff,#4da3ff);
+      box-shadow:0 6px 20px rgba(77,163,255,.35)
+    }
+    .search{flex:1;max-width:560px;display:flex;gap:10px;margin:0 16px}
+    .search input,.select{
+      width:100%;padding:12px 14px;border-radius:12px;border:1px solid #212938;background:#121620;color:var(--text);
+      outline:none
+    }
+    .search input:focus{border-color:#2a3546;box-shadow:0 0 0 3px rgba(77,163,255,.15)}
+    .btn{
+      display:inline-flex;align-items:center;gap:8px;border:1px solid #243046;background:#131a26;color:var(--text);
+      padding:10px 14px;border-radius:12px;cursor:pointer;transition:.2s
+    }
+    .btn.primary{background:linear-gradient(90deg,#4da3ff,#60e0b2);color:#0b1016;border:none}
+    .btn:hover{transform:translateY(-1px)}
+    .grid{
+      display:grid;grid-template-columns:repeat(12,1fr);gap:18px
+    }
+    .filters{grid-column:span 3;background:var(--card);border-radius:var(--radius);padding:16px;border:1px solid #1c2330}
+    .products{grid-column:span 9}
+    @media (max-width:980px){
+      .filters{grid-column:1/-1;order:2}
+      .products{grid-column:1/-1;order:1}
+      .search{max-width:unset}
+    }
+    .pill{display:flex;gap:8px;flex-wrap:wrap}
+    .pill button{
+      border:1px solid #263247;background:#151c27;color:var(--muted);padding:6px 10px;border-radius:999px;cursor:pointer
+    }
+    .pill button.active{background:#1b2433;color:#cfe7ff;border-color:#2e3c55}
+    .card{
+      background:var(--card);border:1px solid #1c2330;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;
+      box-shadow:var(--shadow);transition:.2s
+    }
+    .card:hover{transform:translateY(-2px)}
+    .thumb{aspect-ratio:16/11;background:#0e131b;display:grid;place-items:center;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .card-body{padding:14px}
+    .title{font-weight:600;margin:2px 0 6px}
+    .muted{color:var(--muted);font-size:.92rem}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+    .price{font-weight:700}
+    .badge{padding:4px 8px;border-radius:8px;background:#1a2433;border:1px solid #263247;color:#b7c9e6;font-size:.85rem}
+    .list{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    @media (max-width:900px){.list{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:620px){.list{grid-template-columns:1fr}}
+    /* Корзина */
+    .cart{
+      position:fixed;right:18px;bottom:18px;background:var(--card);border:1px solid #1c2330;border-radius:16px;min-width:290px;
+      box-shadow:var(--shadow)
+    }
+    .cart header{position:unset;background:transparent;border:none;padding:12px 14px}
+    .cart-items{max-height:320px;overflow:auto;padding:0 14px}
+    .cart-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #243046}
+    .cart-item:last-child{border-bottom:none}
+    .cart-item img{width:54px;height:54px;border-radius:8px;object-fit:cover}
+qty button{width:26px;height:26px;border-radius:8px;border:1px solid #263247;background:#151c27;color:#cfe7ff;cursor:pointer}
+    .cart-footer{padding:12px 14px;border-top:1px solid #1c2330}
+    .tot{display:flex;justify-content:space-between;margin:.3rem 0}
+    .small{font-size:.9rem;color:var(--muted)}
+    .hidden{display:none}
+    /* Тост */
+    .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0b1220;border:1px solid #1b2740;
+      color:#cfe7ff;padding:10px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.3s}
+    .toast.show{opacity:1;bottom:28px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand"><div class="logo"></div> CN Market</div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Поиск: «умные часы», «наушники», «худи»…" />
+        <select id="sort" class="select" title="Сортировка">
+          <option value="pop">По популярности</option>
+          <option value="cheap">Сначала дешевле</option>
+          <option value="exp">Сначала дороже</option>
+          <option value="new">Новинки</option>
+        </select>
+        <button class="btn" id="clear">Сброс</button>
+      </div>
+      <button class="btn primary" id="checkoutBtn">Оформить</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <aside class="filters">
+        <h3 style="margin:6px 0 12px">Фильтры</h3>
+        <div class="muted" style="margin-bottom:6px">Категории</div>
+        <div class="pill" id="cats"></div>
+        <div style="height:14px"></div>
+        <div class="muted" style="margin-bottom:6px">Цена</div>
+        <div class="pill" id="price">
+          <button data-price="all" class="active">Все</button>
+          <button data-price="0-20">$0–20</button>
+          <button data-price="20-50">$20–50</button>
+          <button data-price="50-100">$50–100</button>
+          <button data-price="100-999">$100+</button>
+        </div>
+        <div style="height:14px"></div>
+        <label class="small" style="display:block;margin-top:6px">
+          <input type="checkbox" id="freeShip" /> Только с бесплатной доставкой
+        </label>
+        <label class="small" style="display:block;margin-top:6px">
+          <input type="checkbox" id="inStock" checked /> В наличии
+        </label>
+      </aside>
+
+      <section class="products">
+        <div class="list" id="list"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="cart" id="cart">
+    <header><strong>Корзина</strong></header>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer">
+      <div class="tot"><span class="small">Товары</span><span id="sum">$0</span></div>
+      <div class="tot"><span class="small">Доставка</span><span id="ship">$0</span></div>
+      <div class="tot" style="font-weight:700"><span>Итого</span><span id="total">$0</span></div>
+      <button class="btn primary" style="width:100%;margin-top:8px" id="goCheckout">Перейти к оформлению</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Добавлено в корзину</div>
+
+  <script>
+  // --- ДЕМОДАННЫЕ (можно заменить на API) ---
+  const PRODUCTS = [
+    {id:"p1", title:"Наушники TWS AirDots Pro", price:19.9, cat:"Электроника", img:"https://images.unsplash.com/photo-1585386959984-a4155223169f?q=80&w=1200&auto=format&fit=crop",
+     tag:"hit", stock:42, shipFree:true, created:"2025-07-15"},
+    {id:"p2", title:"Умные часы FitTime S8", price:49, cat:"Электроника", img:"https://images.unsplash.com/photo-1598327105666-5b89351aff97?q=80&w=1200&auto=format&fit=crop",
+     tag:"new", stock:18, shipFree:false, created:"2025-09-01"},
+    {id:"p3", title:"Толстовка Tech Hoodie", price:24.5, cat:"Одежда", img:"https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?q=80&w=1200&auto=format&fit=crop",
+     tag:"hit", stock:70, shipFree:true, created:"2025-08-02"},tag:"", stock:8, shipFree:false, created:"2025-05-28"},
+    {id:"p5", title:"Портативная колонка Boom Mini", price:17.9, cat:"Электроника", img:"https://images.unsplash.com/photo-1545454675-3531b543be5d?q=80&w=1200&auto=format&fit=crop",
+     tag:"", stock:0, shipFree:true, created:"2025-03-03"},
+    {id:"p6", title:"Сумка-мессенджер Urban", price:21, cat:"Аксессуары", img:"https://images.unsplash.com/photo-1520975922284-420ec0bdfaeb?q=80&w=1200&auto=format&fit=crop",
+     tag:"new", stock:26, shipFree:true, created:"2025-09-07"},
+    {id:"p7", title:"Рюкзак трэвел 28L", price:37, cat:"Аксессуары", img:"https://images.unsplash.com/photo-1514477917009-389c76a86b68?q=80&w=1200&auto=format&fit=crop",
+     tag:"", stock:15, shipFree:false, created:"2025-06-18"},
+    {id:"p8", title:"Светодиодная лампа DeskLite", price:12.5, cat:"Дом", img:"https://images.unsplash.com/photo-1467043153537-a4f57085e7ee?q=80&w=1200&auto=format&fit=crop",
+     tag:"", stock:64, shipFree:true, created:"2025-01-20"},
+    {id:"p9", title:"Робот-пылесос MiniVac", price:99, cat:"Дом", img:"https://images.unsplash.com/photo-1581974629108-995dccfd1c86?q=80&w=1200&auto=format&fit=crop",
+     tag:"hot", stock:5, shipFree:false, created:"2024-12-01"}
+  ];
+
+  // --- СОСТОЯНИЕ ---
+  const state = {
+    q:"", cat:"Все", price:"all", sort:"pop", free:false, stock:true,
+    cart: JSON.parse(localStorage.getItem("cart_v1")||"[]")
+  };
+
+  // --- ЭЛЕМЕНТЫ ---
+  const listEl = document.getElementById('list');
+  const catsEl = document.getElementById('cats');
+  const priceEl = document.getElementById('price');
+  const qEl = document.getElementById('q');
+  const sortEl = document.getElementById('sort');
+  const clearEl = document.getElementById('clear');
+  const freeShipEl = document.getElementById('freeShip');
+  const inStockEl = document.getElementById('inStock');
+
+  const cartItemsEl = document.getElementById('cartItems');
+  const sumEl = document.getElementById('sum');
+  const shipEl = document.getElementById('ship');
+  const totalEl = document.getElementById('total');
+  const toastEl = document.getElementById('toast');
+
+  // --- КАТЕГОРИИ ---
+  const cats = ["Все", ...Array.from(new Set(PRODUCTS.map(p=>p.cat)))];
+  cats.forEach(c=>{
+    const b=document.createElement('button');
+    b.textContent=c;b.dataset.cat=c;
+    if(c==="Все") b.classList.add('active');
+    b.onclick=()=>{
+      [...catsEl.children].forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); state.cat=c; render();
+    };
+    catsEl.appendChild(b);
+  });
+
+  // --- ОБРАБОТЧИКИ ФИЛЬТРОВ ---
+  qEl.addEventListener('input', ()=>{state.q=qEl.value.trim().toLowerCase(); render();});
+  sortEl.addEventListener('change', ()=>{state.sort=sortEl.value; render();});
+  clearEl.onclick=()=>{
+    state.q="";qEl.value="";
+    state.cat="Все";[...catsEl.children].forEach((x,i)=>x.classList.toggle('active',i===0));
+    state.price="all";[...priceEl.children].forEach((x,i)=>x.classList.toggle('active',i===0));
+    state.free=false;freeShipEl.checked=false;
+    state.stock=true;inStockEl.checked=true;
+    state.sort="pop";sortEl.value="pop";
+    render();
+  };
+  priceEl.addEventListener('click', (e)=>{
+    if(e.target.tagName!=='BUTTON')return;
+    [...priceEl.children].forEach(x=>x.classList.remove('active'));
+    e.target.classList.add('active');
+    state.price=e.target.dataset.price; render();
+  });
+  freeShipEl.onchange=()=>{state.free=freeShipEl.checked; render();}
+  inStockEl.onchange=()=>{state.stock=inStockEl.checked; render();}
+
+  // --- УТИЛС ---
+  function money(x){ return "$"+x.toFixed(2); }
+  function inRange(p, range){
+    if(range==="all") return true;
+    const [a,b]=range.split('-').map(Number);
+    if(!b) return p>=a;
+    return p>=a && p<=b;
+  }
+  function sortData(arr){
+    switch(state.sort){
+      case "cheap": return arr.sort((a,b)=>a.price-b.price);
+      case "exp": return arr.sort((a,b)=>b.price-a.price);
+      case "new": return arr.sort((a,b)=>new Date(b.created)-new Date(a.created));
+      default: return arr; // pop — как есть
+    }
+  }// --- РЕНДЕР КАТАЛОГА ---
+  function render(){
+    let v = PRODUCTS.slice();
+
+    if(state.q){
+      v=v.filter(p=> (p.title.toLowerCase().includes(state.q)) );
+    }
+    if(state.cat!=="Все"){
+      v=v.filter(p=>p.cat===state.cat);
+    }
+    if(state.price!=="all"){
+      v=v.filter(p=>inRange(p.price, state.price));
+    }
+    if(state.free){ v=v.filter(p=>p.shipFree); }
+    if(state.stock){ v=v.filter(p=>p.stock>0); }
+
+    v=sortData(v);
+
+    listEl.innerHTML="";
+    if(!v.length){
+      listEl.innerHTML = <div class="muted">Ничего не найдено. Попробуйте снять фильтры.</div>;
+      return;
+    }
+    v.forEach(p=>{
+      const card=document.createElement('article');
+      card.className="card";
+      card.innerHTML=`
+        <div class="thumb"><img alt="${p.title}" src="${p.img}"></div>
+        <div class="card-body">
+          <div class="title">${p.title}</div>
+          <div class="muted">${p.cat} · ${p.shipFree?'<span class="badge">Бесплатная доставка</span>':''}</div>
+          <div class="row">
+            <div class="price">${money(p.price)}</div>
+            <button class="btn" data-id="${p.id}">В корзину</button>
+          </div>
+        </div>`;
+      card.querySelector('button').onclick=()=>addToCart(p.id);
+      listEl.appendChild(card);
+    });
+    renderCart();
+  }
+
+  // --- КОРЗИНА ---
+  function addToCart(id){
+    const item = state.cart.find(i=>i.id===id);
+    if(item){ item.qty++; } else { state.cart.push({id, qty:1}); }
+    saveCart(); renderCart(); toast();
+  }
+  function removeFromCart(id){
+    state.cart = state.cart.filter(i=>i.id!==id);
+    saveCart(); renderCart();
+  }
+  function changeQty(id,delta){
+    const it = state.cart.find(i=>i.id===id);
+    if(!it) return;
+    it.qty += delta;
+    if(it.qty<=0) removeFromCart(id); else { saveCart(); renderCart(); }
+  }
+  function saveCart(){ localStorage.setItem('cart_v1', JSON.stringify(state.cart)); }
+
+  function renderCart(){
+    cartItemsEl.innerHTML="";
+    let sum=0;
+    state.cart.forEach(ci=>{
+      const p = PRODUCTS.find(x=>x.id===ci.id);
+      if(!p) return;
+      sum += p.price*ci.qty;
+      const row=document.createElement('div');
+      row.className="cart-item";
+      row.innerHTML=`
+        <img src="${p.img}" alt="${p.title}">
+        <div style="flex:1">
+          <div style="font-weight:600">${p.title}</div>
+          <div class="small">${money(p.price)} · ${p.shipFree?'дост. 0$':'дост. рассчитывается'}</div>
+          <div class="qty" style="margin-top:6px">
+            <button aria-label="minus">−</button><span>${ci.qty}</span><button aria-label="plus">+</button>
+            <button class="btn" style="margin-left:auto" aria-label="remove">Убрать</button>
+          </div>
+        </div>`;
+      const [minus, count, plus, removeBtn] = row.querySelectorAll('button, span');
+      minus.onclick=()=>changeQty(ci.id,-1);
+      plus.onclick=()=>changeQty(ci.id,1);
+      removeBtn.onclick=()=>removeFromCart(ci.id);
+      cartItemsEl.appendChild(row);
+    });
+    const ship = sum===0 ? 0 : Math.max(0, (sum>=50?0:6.9)); // простая логика доставки
+    sumEl.textContent = money(sum);
+    shipEl.textContent = money(ship);
+    totalEl.textContent = money(sum+ship);
+  }
+
+  function toast(){
+    toastEl.classList.add('show');
+    setTimeout(()=>toastEl.classList.remove('show'), 1200);
+  }
+
+  // --- ОФОРМЛЕНИЕ (демо) ---
+  document.getElementById('checkoutBtn').onclick=()=>document.getElementById('goCheckout').click();
+  document.getElementById('goCheckout').onclick=()=>{
+    if(!state.cart.length){ alert("Корзина пуста 🛒"); return; }
+    const msg = `Заказ на сумму ${totalEl.textContent}.
+Получатель: Имя Фамилия
+Адрес: Город, улица, индекс
+Телефон: +375...
+Способ оплаты: карта/наложенный платеж`;
+    alert(msg);
+  }
+
+  // init
+  render();
+  </script>
+</body>
+</html>
+    {id:"p4", title:"Кроссовки StreetRun", price:59, cat:"Обувь", img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200&auto=format&fit=crop",    .
